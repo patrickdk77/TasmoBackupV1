@@ -13,6 +13,9 @@ UPSTREAM ?= https://github.com/danmed/TasmoBackupV1
 # The git remote of it, with write access
 UPSTREAM_REMOTE ?= upstream
 FORK ?= $(shell git remote get-url origin | sed 's,\.git$$,,; s,.*[:/]\([^/]*/[^/]*\)$$,\1,')
+# gh with the login of whoever the fork belongs to. A GH_TOKEN of another account
+# in the terminal would win over it, and an empty one counts as none.
+GH = GH_TOKEN="$$(gh auth token -u $(firstword $(subst /, ,$(FORK))) 2> /dev/null)" GITHUB_TOKEN= gh
 # As docker calls them, Home Assistant says aarch64 for arm64
 ARCHS ?= amd64 arm64
 # For the tests outside of the image, 8.0 to 8.5
@@ -106,9 +109,9 @@ release: check-release check-master
 	@echo 'Try the images, then approve the production job:'
 	@echo 'https://github.com/$(FORK)/actions'
 	@for i in 1 2 3 4 5 6 7 8 9 10 11 12; do \
-	    run=$$(gh run list -R $(FORK) -w build.yml -b $(VERSION) -c $$(git rev-parse HEAD) -L 1 \
+	    run=$$($(GH) run list -R $(FORK) -w build.yml -b $(VERSION) -c $$(git rev-parse HEAD) -L 1 \
 	        --json databaseId --jq '.[].databaseId'); \
-	    [ -z "$$run" ] || exec gh run watch $$run -R $(FORK) -i 30 --exit-status; \
+	    [ -z "$$run" ] || { $(GH) run watch $$run -R $(FORK) -i 30 --exit-status; exit; }; \
 	    sleep 5; \
 	done; echo 'GitHub did not start. Are the workflows on, in the Actions tab of $(FORK)?'; exit 1
 	@$(foreach r,$(REPOS),docker buildx imagetools inspect $(r):$(VERSION) > /dev/null &&) true

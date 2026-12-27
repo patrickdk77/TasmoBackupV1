@@ -348,8 +348,10 @@ arm64. In a fork, turn the workflows on in its Actions tab first.
    `changelog.log` and `HA_addon/CHANGELOG.md`, and commit.
 2. Push the branch to your fork and wait for the tests.
 3. Tag the commit with the same version, such as `git tag 2.00.00`, and run
-   `make release`. It needs the GitHub command line, `gh`, with your login, and
-   write access to danmed/TasmoBackupV1 through a git remote called `upstream`.
+   `make release`. It needs the GitHub command line, `gh`, with the login that
+   the fork belongs to. Another account in `GH_TOKEN` does not matter. It also
+   needs write access to danmed/TasmoBackupV1 through a git remote called
+   `upstream`.
    * It pushes the tag to origin, your fork, and stops when the tag differs from
      the version in `HA_addon/config.yaml`.
    * GitHub tests it and publishes the images under the names of your fork, on
