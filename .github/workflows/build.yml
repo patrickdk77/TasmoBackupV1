@@ -3,10 +3,10 @@ name: Build
 # Every push builds and tests. A release starts with make release, which pushes a
 # version tag to the fork of a maintainer. There the tested images go to the
 # Docker Hub and ghcr.io of the fork, and after an approval to
-# danmed/tasmobackupv1 on Docker Hub. Then make release opens the pull request.
-# Home Assistant offers the version that it finds on the master branch of
-# danmed/TasmoBackupV1, so the image has to be there before the merge. The merge
-# builds and tests again and publishes to ghcr.io.
+# danmed/tasmobackupv1 on Docker Hub. Then make release puts the commit on the
+# master branch of danmed/TasmoBackupV1. Home Assistant offers the version that it
+# finds there, so the image has to be there before. That push builds and tests
+# again and publishes to ghcr.io.
 on:
   push:
     branches: ['**', '!release-*']

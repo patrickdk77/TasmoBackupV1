@@ -348,20 +348,20 @@ arm64. In a fork, turn the workflows on in its Actions tab first.
    `changelog.log` and `HA_addon/CHANGELOG.md`, and commit.
 2. Push the branch to your fork and wait for the tests.
 3. Tag the commit with the same version, such as `git tag 2.00.00`, and run
-   `make release`. It needs the GitHub command line, `gh`, with your login.
+   `make release`. It needs the GitHub command line, `gh`, with your login, and
+   write access to danmed/TasmoBackupV1 through a git remote called `upstream`.
    * It pushes the tag to origin, your fork, and stops when the tag differs from
      the version in `HA_addon/config.yaml`.
    * GitHub tests it and publishes the images under the names of your fork, on
      Docker Hub and ghcr.io. Try them.
    * Approve the production job on the Actions page. It copies the same images to
      `danmed/tasmobackupv1` on Docker Hub.
-   * Then `make release` opens the pull request. You can stop it while it waits
-     and run it again later.
-4. Merge the pull request with "Create a merge commit". Home Assistant offers the
-   new version from then on. GitHub builds and tests it there once more and
-   publishes to `ghcr.io/danmed/tasmobackupv1`. That package is private until the
-   owner of the repository changes it.
-5. `git push upstream 2.00.00` puts the tag there too.
+   * Then `make release` pushes the commit and the tag to the master branch of
+     upstream. Home Assistant offers the new version from then on. You can stop it
+     while it waits and run it again later.
+4. GitHub builds and tests it there once more and publishes to
+   `ghcr.io/danmed/tasmobackupv1`. That package is private until the owner of the
+   repository changes it.
 
 Home Assistant offers the version that is on the master branch, so do not merge a
 raised version in any other way. It would come before its image.
@@ -369,9 +369,8 @@ raised version in any other way. It would come before its image.
 If a test only failed by chance, run the failed jobs again on the Actions page,
 and `make release` after it. If the version itself is wrong and you have not
 approved it, reject the production job, take the tag back with
-`git push origin :refs/tags/2.00.00 :refs/heads/release-2.00.00` and
-`git tag -d 2.00.00`, and start again with the fix. After the approval, raise the
-version instead.
+`git push origin :refs/tags/2.00.00` and `git tag -d 2.00.00`, and start again
+with the fix. After the approval, raise the version instead.
 
 Your fork needs this once, in its settings:
 

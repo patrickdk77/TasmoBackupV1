@@ -10,6 +10,8 @@ IMAGE ?= tasmobackup:test
 REPOS ?= danmed/tasmobackupv1
 TEST_REPO ?=
 UPSTREAM ?= https://github.com/danmed/TasmoBackupV1
+# The git remote of it, with write access
+UPSTREAM_REMOTE ?= upstream
 FORK ?= $(shell git remote get-url origin | sed 's,\.git$$,,; s,.*[:/]\([^/]*/[^/]*\)$$,\1,')
 # As docker calls them, Home Assistant says aarch64 for arm64
 ARCHS ?= amd64 arm64
@@ -51,7 +53,7 @@ help:
 	@echo '  publish-test     both to TEST_REPO, as $(VERSION)'
 	@echo 'Releases, now $(VERSION)'
 	@echo '  release          push the tag to origin, your fork, wait for the tests and'
-	@echo '                   your approval, and open the pull request'
+	@echo '                   your approval, and put it on the master branch of upstream'
 	@echo '  publish          build and push from here instead, to'
 	@echo '                   $(REPOS)'
 	@echo 'Tests'
@@ -94,10 +96,13 @@ check-master:
 	@git merge-base --is-ancestor FETCH_HEAD HEAD || \
 	    { echo 'The master branch of $(UPSTREAM) has commits that this version does not have.'; exit 1; }
 
-# Home Assistant offers what is on the master branch of upstream, so the pull
-# request comes last, when the image is there. This can be stopped and run again.
+# Home Assistant offers what is on the master branch of upstream, so that comes
+# last, when the image is there. Whether it can be pushed there shows first. This
+# can be stopped and run again.
 release: check-release check-master
-	git push origin refs/tags/$(VERSION) HEAD:refs/heads/release-$(VERSION)
+	@git push -q --dry-run $(UPSTREAM_REMOTE) HEAD:refs/heads/master || \
+	    { echo 'This cannot push to the git remote $(UPSTREAM_REMOTE), it has to be $(UPSTREAM).'; exit 1; }
+	git push origin refs/tags/$(VERSION)
 	@echo 'Try the images, then approve the production job:'
 	@echo 'https://github.com/$(FORK)/actions'
 	@for i in 1 2 3 4 5 6 7 8 9 10 11 12; do \
@@ -107,9 +112,8 @@ release: check-release check-master
 	    sleep 5; \
 	done; echo 'GitHub did not start. Are the workflows on, in the Actions tab of $(FORK)?'; exit 1
 	@$(foreach r,$(REPOS),docker buildx imagetools inspect $(r):$(VERSION) > /dev/null &&) true
-	gh pr create -R $(patsubst https://github.com/%,%,$(UPSTREAM)) --base master \
-	    --head $(firstword $(subst /, ,$(FORK))):release-$(VERSION) --title 'Release $(VERSION)' \
-	    --body 'The images are tested and on Docker Hub. Merging this offers $(VERSION) to Home Assistant. Please use "Create a merge commit", so the tag stays a part of master.'
+	git push $(UPSTREAM_REMOTE) HEAD:refs/heads/master refs/tags/$(VERSION)
+	@echo 'Home Assistant offers $(VERSION) from now on.'
 
 publish: check-release check-master
 	$(foreach a,$(ARCHS),$(call build,$(a),$(call names,$(a),$(REPOS)),--push))
